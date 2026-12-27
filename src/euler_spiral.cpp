@@ -108,6 +108,11 @@ double calcJoinTheta(const SpiralPoint& start, const SpiralPoint& goal, double k
 
 
 
+// 2 つの向きが 1 回転の整数倍を除いて同じか.
+static bool isSameAngle(double a, double b) {
+  return isNearZero(std::remainder(a - b, 2.0 * M_PI));
+}
+
 ShapeType calcBiarcSolution(const SpiralPoint& start, const SpiralPoint& goal, SpiralParameter& p1, SpiralParameter& p2) {
 
   ShapeType type = INVALID;
@@ -137,12 +142,12 @@ ShapeType calcBiarcSolution(const SpiralPoint& start, const SpiralPoint& goal, S
     angle_mean += 2.0 * M_PI;
   }
 
-  if (isNearZero(angle - angle_mean)) {
+  if (isSameAngle(angle, angle_mean)) {
     double k1 = 0.0;
     double k2 = 0.0;
     double L1 = 0.0;
     double L2 = 0.0;
-    if (isNearZero(angle - start.t)) {
+    if (isSameAngle(angle, start.t)) {
       // Straight line.
       type = LINE;
       k1 = k2 = 0.0;
@@ -152,12 +157,7 @@ ShapeType calcBiarcSolution(const SpiralPoint& start, const SpiralPoint& goal, S
       // Same Arc.
       type = ARC;
       k2 = k1 = -2.0 * std::sin(0.5 * (start.t - goal.t)) / L;
-      if (isNearZero(angle_mean)) {
-        L2 = L1 = 0.25 * M_PI * L;
-      }
-      else {
-        L2 = L1 = L * (goal.t + start.t)/ 4.0 / std::sin(angle_mean);
-      }
+      L2 = L1 = 0.5 * (goal.t - start.t) / k1;
     }
 
     p1.initCurv = k1;
