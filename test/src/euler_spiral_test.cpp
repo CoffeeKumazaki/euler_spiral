@@ -1,5 +1,7 @@
-#include <stdafx.hpp>
 #include <euler_spiral.hpp>
+
+#include <cmath>
+#include <iostream>
 
 int main(int argc, char const *argv[])
 {
@@ -19,7 +21,8 @@ int main(int argc, char const *argv[])
       std::cout << "# iparam " <<  ip.length << " " << ip.dCurv << " " << ip.initCurv << std::endl;
       std::cout << "# param  " <<  p.length << " " << p.dCurv << " " << p.initCurv << std::endl;
 
-      for (double s = 0.0; s <= p.length; s += p.length/100.0) {
+      for (int i = 0; i <= 100; i++) {
+        double s = p.length * i / 100.0;
         es::SpiralPoint pos, posi;
         posi = es::getEndPoint(s, 0.0, ip.initCurv, start.x, start.y, start.t);
         pos = es::getEndPoint(s, p.dCurv, p.initCurv, start.x, start.y, start.t);

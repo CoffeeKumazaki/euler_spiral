@@ -1,4 +1,7 @@
-#include <stdafx.hpp>
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <vector>
 #include "imgui_helper.hpp"
 #include <euler_spiral.hpp>
 
@@ -36,7 +39,7 @@ int main(int argc, char const *argv[]) {
 		std::vector<es::SpiralPoint> pos;
 		for (double s = 0.0; s < length; s += 1.0) {
 			es::SpiralPoint p;
-			p = es::getEndPoint(s, dCurv*0.0001, initCurv*0.001, w/2.0, h/2.0, deg2rad(thetadeg));
+			p = es::getEndPoint(s, dCurv*0.0001, initCurv*0.001, w/2.0, h/2.0, thetadeg / 180.0 * M_PI);
 			pos.push_back(p);
 			// std::cout << p.x << " " << p.y << std::endl;
 		}
@@ -64,7 +67,7 @@ int main(int argc, char const *argv[]) {
 
 			ImDrawList *draw_list = ImGui::GetWindowDrawList();
 
-			for (size_t i = 0; i < pos.size()-1; i++) {
+			for (size_t i = 0; i + 1 < pos.size(); i++) {
 				draw_list->AddLine(
 						ImVec2(pos[i].x, pos[i].y), 
 						ImVec2(pos[i+1].x, pos[i+1].y), 

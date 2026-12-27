@@ -1,6 +1,7 @@
-#include <stdafx.hpp>
-#include <cfloat>
 #include <fresnel_integral.hpp>
+
+#include <cfloat>
+#include <cmath>
 
 static double Power_Series_S(double x);
 static double xFresnel_Auxiliary_Cosine_Integral(double x);
@@ -8,86 +9,9 @@ static double xFresnel_Auxiliary_Sine_Integral(double x);
 static double Power_Series_C(double x);
 static double xChebyshev_Tn_Series(double x, const double a[], int degree);
 
-// the integral from 0 to x of sqrt(2 / pi) sin(t ^ 2) dt.
-double fresnel_sin(double x) {
-  double f, g, x2, s;
-
-  if (std::abs(x) < 0.5L) 
-    return Power_Series_S(x);
-
-  f = xFresnel_Auxiliary_Cosine_Integral(fabsl(x));
-  g = xFresnel_Auxiliary_Sine_Integral(fabsl(x));
-  x2 = x * x;
-  s = 0.5L - cosl(x2) * f - sinl(x2) * g;
-  return (x < 0.0L) ? -s : s;
-}
-
-// the integral from 0 to x of sqrt(2 / pi) cos(t ^ 2) dt.
-double fresnel_cos(double x)
-{
-        double f, g, x2, c;
-
-        if (fabsl(x) < 0.5L) return Power_Series_C(x);
-
-        f = xFresnel_Auxiliary_Cosine_Integral(fabsl(x));
-        g = xFresnel_Auxiliary_Sine_Integral(fabsl(x));
-        x2 = x * x;
-        c = 0.5L + sinl(x2) * f - cosl(x2) * g;
-        return (x < 0.0L) ? -c : c;
-}
-
-double lfresnel_sin_integral(double x) 
-{
-        double sqrt_2_o_pi = 7.978845608028653558798921198687637369517e-1L;
-        return fresnel_sin(x/ sqrt_2_o_pi);
-}
-
-double lfresnel_cos_integral(double x) 
-{
-        double sqrt_2_o_pi = 7.978845608028653558798921198687637369517e-1L;
-        return fresnel_cos(x / sqrt_2_o_pi);
-}
-
-double fresnel_sin_integral(double x) 
-{
-        return static_cast<double>(lfresnel_sin_integral(static_cast<double>(x)));
-}
-
-double fresnel_cos_integral(double x) 
-{
-        return static_cast<double>(lfresnel_cos_integral(static_cast<double>(x)));
-}
 
 //                         Internally Defined Routines                        //
-double      Fresnel_Sine_Integral(double x);
-double xFresnel_Sine_Integral(double x);
-
-
-////////////////////////////////////////////////////////////////////////////////
-// double Fresnel_Sine_Integral( double x )                                   //
-//                                                                            //
-//  Description:                                                              //
-//     The Fresnel sine integral, S(x), is the integral with integrand        //
-//                          sqrt(2/pi) sin(t^2) dt                            //
-//     where the integral extends from 0 to x.                                //
-//                                                                            //
-//  Arguments:                                                                //
-//     double  x  The argument of the Fresnel sine integral S().              //
-//                                                                            //
-//  Return Value:                                                             //
-//     The value of the Fresnel sine integral S evaluated at x.               //
-//                                                                            //
-//  Example:                                                                  //
-//     double y, x;                                                           //
-//                                                                            //
-//     ( code to initialize x )                                               //
-//                                                                            //
-//     y = Fresnel_Sine_Integral( x );                                        //
-////////////////////////////////////////////////////////////////////////////////
-double Fresnel_Sine_Integral(double x)
-{
-        return (double)xFresnel_Sine_Integral((double)x);
-}
+static double xFresnel_Sine_Integral(double x);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -112,19 +36,19 @@ double Fresnel_Sine_Integral(double x)
 //     y = xFresnel_Sine_Integral( x );                                       //
 ////////////////////////////////////////////////////////////////////////////////
 
-double xFresnel_Sine_Integral(double x)
+static double xFresnel_Sine_Integral(double x)
 {
         double f;
         double g;
         double x2;
         double s;
 
-        if (fabsl(x) < 0.5L) return Power_Series_S(x);
+        if (std::fabs(x) < 0.5L) return Power_Series_S(x);
 
-        f = xFresnel_Auxiliary_Cosine_Integral(fabsl(x));
-        g = xFresnel_Auxiliary_Sine_Integral(fabsl(x));
+        f = xFresnel_Auxiliary_Cosine_Integral(std::fabs(x));
+        g = xFresnel_Auxiliary_Sine_Integral(std::fabs(x));
         x2 = x * x;
-        s = 0.5L - cosl(x2) * f - sinl(x2) * g;
+        s = 0.5L - std::cos(x2) * f - std::sin(x2) * g;
         return (x < 0.0L) ? -s : s;
 }
 
@@ -167,7 +91,7 @@ static double Power_Series_S(double x)
 
         if (x == 0.0L) return 0.0L;
         Sn /= 3.0L;
-        while (fabsl(Sn - Sm1) > LDBL_EPSILON * fabsl(Sm1)) {
+        while (std::fabs(Sn - Sm1) > DBL_EPSILON * std::fabs(Sm1)) {
                 Sm1 = Sn;
                 y += 1;
                 factorial *= (double)(y + y);
@@ -182,42 +106,11 @@ static double Power_Series_S(double x)
 
 
 //                         Internally Defined Routines                        //
-double      Fresnel_Auxiliary_Sine_Integral(double x);
-double xFresnel_Auxiliary_Sine_Integral(double x);
+static double xFresnel_Auxiliary_Sine_Integral(double x);
 
 
 //                         Internally Defined Constants                       //
 static double const sqrt_2pi = 2.506628274631000502415765284811045253006L;
-
-
-////////////////////////////////////////////////////////////////////////////////
-// double Fresnel_Auxiliary_Sine_Integral( double x )                         //
-//                                                                            //
-//  Description:                                                              //
-//     The Fresnel auxiliary sine integral, g(x), is the integral from 0 to   //
-//     infinity of the integrand                                              //
-//                     sqrt(2/pi) exp(-2xt) sin(t^2) dt                       //
-//     where x >= 0.                                                          //
-//                                                                            //
-//  Arguments:                                                                //
-//     double  x  The argument of the Fresnel auxiliary sine integral g()     //
-//                where x >= 0.                                               //
-//                                                                            //
-//  Return Value:                                                             //
-//     The value of the Fresnel auxiliary sine integral g evaluated at        //
-//     x >= 0.                                                                //
-//                                                                            //
-//  Example:                                                                  //
-//     double y, x;                                                           //
-//                                                                            //
-//     ( code to initialize x )                                               //
-//                                                                            //
-//     y = Fresnel_Auxiliary_Sine_Integral( x );                              //
-////////////////////////////////////////////////////////////////////////////////
-double Fresnel_Auxiliary_Sine_Integral(double x)
-{
-        return (double)xFresnel_Auxiliary_Sine_Integral((double)x);
-}
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -251,7 +144,7 @@ static double sin_Chebyshev_Expansion_3_5(double x);
 static double sin_Chebyshev_Expansion_5_7(double x);
 static double sin_Asymptotic_Series(double x);
 
-double xFresnel_Auxiliary_Sine_Integral(double x)
+static double xFresnel_Auxiliary_Sine_Integral(double x)
 {
         if (x == 0.0L) return 0.5L;
         if (x <= 1.0L) return sin_Chebyshev_Expansion_0_1(x);
@@ -260,7 +153,6 @@ double xFresnel_Auxiliary_Sine_Integral(double x)
         if (x <= 7.0L) return sin_Chebyshev_Expansion_5_7(x);
         return sin_Asymptotic_Series(x);
 }
-
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -486,7 +378,7 @@ static double sin_Asymptotic_Series(double x)
         double factorial = 1.0L;
         double g = 0.0L;
         double term[NUM_ASYMPTOTIC_TERMS + 1];
-        double epsilon = LDBL_EPSILON / 4.0L;
+        double epsilon = DBL_EPSILON / 4.0L;
         int j = 5;
         int i = 0;
 
@@ -497,11 +389,11 @@ static double sin_Asymptotic_Series(double x)
                 xn *= x4;
                 term[i] = factorial / xn;
                 j += 4;
-                if (fabsl(term[i]) >= fabsl(term[i - 1])) {
+                if (std::fabs(term[i]) >= std::fabs(term[i - 1])) {
                         i--;
                         break;
                 }
-                if (fabsl(term[i]) <= epsilon) break;
+                if (std::fabs(term[i]) <= epsilon) break;
         }
         for (; i >= 0; i--) g += term[i];
 
@@ -510,38 +402,8 @@ static double sin_Asymptotic_Series(double x)
 }
 
 //                         Internally Defined Routines                        //
-double      Fresnel_Auxiliary_Cosine_Integral(double x);
-double xFresnel_Auxiliary_Cosine_Integral(double x);
+static double xFresnel_Auxiliary_Cosine_Integral(double x);
 
-
-////////////////////////////////////////////////////////////////////////////////
-// double Fresnel_Auxiliary_Cosine_Integral( double x )                       //
-//                                                                            //
-//  Description:                                                              //
-//     The Fresnel auxiliary cosine integral, f(x), is the integral from 0 to //
-//     infinity of the integrand                                              //
-//                     sqrt(2/pi) exp(-2xt) cos(t^2) dt                       //
-//     where x >= 0.                                                          //
-//                                                                            //
-//  Arguments:                                                                //
-//     double  x  The argument of the Fresnel auxiliary cosine integral f()   //
-//                where x >= 0.                                               //
-//                                                                            //
-//  Return Value:                                                             //
-//     The value of the Fresnel auxiliary cosine integral f evaluated at      //
-//     x >= 0.                                                                //
-//                                                                            //
-//  Example:                                                                  //
-//     double y, x;                                                           //
-//                                                                            //
-//     ( code to initialize x )                                               //
-//                                                                            //
-//     y = Fresnel_Auxiliary_Cosine_Integral( x );                            //
-////////////////////////////////////////////////////////////////////////////////
-double Fresnel_Auxiliary_Cosine_Integral(double x)
-{
-        return (double)xFresnel_Auxiliary_Cosine_Integral((double)x);
-}
 
 static double cos_Chebyshev_Expansion_0_1(double x);
 static double cos_Chebyshev_Expansion_1_3(double x);
@@ -573,7 +435,7 @@ static double cos_Asymptotic_Series(double x);
 //                                                                            //
 //     y = xFresnel_Auxiliary_Cosine_Integral( x );                           //
 ////////////////////////////////////////////////////////////////////////////////
-double xFresnel_Auxiliary_Cosine_Integral(double x)
+static double xFresnel_Auxiliary_Cosine_Integral(double x)
 {
         if (x == 0.0L) return 0.5L;
         if (x <= 1.0L) return cos_Chebyshev_Expansion_0_1(x);
@@ -583,40 +445,9 @@ double xFresnel_Auxiliary_Cosine_Integral(double x)
         return cos_Asymptotic_Series(x);
 }
 
-//                         Externally Defined Routines                        //
-extern double xFresnel_Auxiliary_Cosine_Integral(double x);
-extern double xFresnel_Auxiliary_Sine_Integral(double x);
-
 
 //                         Internally Defined Routines                        //
-double      Fresnel_Cosine_Integral(double x);
-double xFresnel_Cosine_Integral(double x);
-
-////////////////////////////////////////////////////////////////////////////////
-// double Fresnel_Cosine_Integral( double x )                                 //
-//                                                                            //
-//  Description:                                                              //
-//     The Fresnel cosine integral, C(x), is the integral with integrand      //
-//                          sqrt(2/pi) cos(t^2) dt                            //
-//     where the integral extends from 0 to x.                                //
-//                                                                            //
-//  Arguments:                                                                //
-//     double  x  The argument of the Fresnel cosine integral C().            //
-//                                                                            //
-//  Return Value:                                                             //
-//     The value of the Fresnel cosine integral C evaluated at x.             //
-//                                                                            //
-//  Example:                                                                  //
-//     double y, x;                                                           //
-//                                                                            //
-//     ( code to initialize x )                                               //
-//                                                                            //
-//     y = Fresnel_Cosine_Integral( x );                                      //
-////////////////////////////////////////////////////////////////////////////////
-double Fresnel_Cosine_Integral(double x)
-{
-        return (double)xFresnel_Cosine_Integral((double)x);
-}
+static double xFresnel_Cosine_Integral(double x);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -641,19 +472,19 @@ double Fresnel_Cosine_Integral(double x)
 //     y = xFresnel_Cosine_Integral( x );                                     //
 ////////////////////////////////////////////////////////////////////////////////
 
-double xFresnel_Cosine_Integral(double x)
+static double xFresnel_Cosine_Integral(double x)
 {
         double f;
         double g;
         double x2;
         double c;
 
-        if (fabsl(x) < 0.5L) return Power_Series_C(x);
+        if (std::fabs(x) < 0.5L) return Power_Series_C(x);
 
-        f = xFresnel_Auxiliary_Cosine_Integral(fabsl(x));
-        g = xFresnel_Auxiliary_Sine_Integral(fabsl(x));
+        f = xFresnel_Auxiliary_Cosine_Integral(std::fabs(x));
+        g = xFresnel_Auxiliary_Sine_Integral(std::fabs(x));
         x2 = x * x;
-        c = 0.5L + sinl(x2) * f - cosl(x2) * g;
+        c = 0.5L + std::sin(x2) * f - std::cos(x2) * g;
         return (x < 0.0L) ? -c : c;
 }
 
@@ -696,7 +527,7 @@ static double Power_Series_C(double x)
         int y = 0;
 
         if (x == 0.0L) return 0.0L;
-        while (fabsl(Sn - Sm1) > LDBL_EPSILON * fabsl(Sm1)) {
+        while (std::fabs(Sn - Sm1) > DBL_EPSILON * std::fabs(Sm1)) {
                 Sm1 = Sn;
                 y += 1;
                 factorial *= (double)(y + y);
@@ -772,7 +603,6 @@ static double xChebyshev_Tn_Series(double x, const double a[], int degree)
 
         return x * yp1 - yp2 + a[0];
 }
-
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -996,7 +826,7 @@ static double cos_Asymptotic_Series(double x)
         double factorial = 1.0L;
         double f = 0.0L;
         double term[NUM_ASYMPTOTIC_TERMS + 1];
-        double epsilon = LDBL_EPSILON / 4.0L;
+        double epsilon = DBL_EPSILON / 4.0L;
         int j = 3;
         int i = 0;
 
@@ -1007,14 +837,31 @@ static double cos_Asymptotic_Series(double x)
                 xn *= x4;
                 term[i] = factorial / xn;
                 j += 4;
-                if (fabsl(term[i]) >= fabsl(term[i - 1])) {
+                if (std::fabs(term[i]) >= std::fabs(term[i - 1])) {
                         i--;
                         break;
                 }
-                if (fabsl(term[i]) <= epsilon) break;
+                if (std::fabs(term[i]) <= epsilon) break;
         }
 
         for (; i >= 0; i--) f += term[i];
 
         return f / (x * sqrt_2pi);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+// Public functions: integrals from 0 to x of sin(pi t^2 / 2) and             //
+// cos(pi t^2 / 2). The routines above use the integrand sqrt(2/pi) sin(t^2). //
+////////////////////////////////////////////////////////////////////////////////
+static double const sqrt_2_o_pi = 7.978845608028653558798921198687637369517e-1L;
+
+double fresnel_sin_integral(double x)
+{
+        return xFresnel_Sine_Integral(x / sqrt_2_o_pi);
+}
+
+double fresnel_cos_integral(double x)
+{
+        return xFresnel_Cosine_Integral(x / sqrt_2_o_pi);
 }
